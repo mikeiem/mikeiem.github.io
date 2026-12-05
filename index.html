@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1117">
+<meta name="description" content="Mike Iem's apps: clocks, timers, weather, prime numbers, encryption and more. Everything runs right in your browser.">
+<title>Mike Iem's Apps</title>
+<!--
+  Launcher page for https://mikeiem.github.io/
+  Put this file in a GitHub repository named exactly "mikeiem.github.io" and turn on Pages.
+
+  It lists your public repositories automatically (from the GitHub API), so a new app
+  shows up here as soon as you publish it — nothing to edit.
+
+  Optional tweaks (no need to touch the code otherwise):
+    • NAMES      — nicer display names for repositories (e.g. "LEDCLOCK" → "LED Clock").
+    • HIDE       — repositories that shouldn't appear here.
+    • Categories — add a GitHub "topic" to a repository (on its page, the ⚙ next to About):
+                   clock, weather, security, network, math, science.
+                   Without a topic, the category is guessed from the name and description.
+-->
+<style>
+  :root {
+    --bg: #0d1117; --panel: #161b22; --panel2: #1c2330; --line: #30363d;
+    --text: #e6edf3; --muted: #8b949e; --accent: #58a6ff; --go: #2ea043; --go2: #3fb950;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 16px/1.45 "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    -webkit-text-size-adjust: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  [hidden] { display: none !important; }
+  a { color: var(--accent); }
+  button, input { font: inherit; }
+
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 16px 40px; }
+
+  /* ---- Header ---- */
+  header { padding: 32px 0 16px; display: flex; gap: 18px; align-items: center; flex-wrap: wrap; }
+  #avatar { width: 72px; height: 72px; border-radius: 50%; border: 2px solid var(--line); background: var(--panel); }
+  header h1 { margin: 0; font-size: 30px; line-height: 1.15; }
+  header p { margin: 4px 0 0; color: var(--muted); max-width: 720px; }
+
+  /* ---- Search + category filters ---- */
+  #controls {
+    position: sticky; top: 0; z-index: 3; background: rgba(13,17,23,.94);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+    padding: 10px 0; border-bottom: 1px solid var(--line); margin-bottom: 8px;
+  }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #search {
+    flex: 1 1 260px; min-width: 0; background: var(--panel); color: var(--text);
+    border: 1px solid var(--line); border-radius: 8px; padding: 9px 12px; font-size: 16px;
+  }
+  #search:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  #sort, #helpBtn {
+    background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 8px; padding: 9px 12px; cursor: pointer;
+  }
+  #helpBtn { width: 42px; font-weight: 700; padding: 9px 0; }
+  #sort:hover, #helpBtn:hover { background: var(--panel2); }
+  #cats { margin-top: 8px; }
+  #cats button {
+    background: transparent; color: var(--muted); border: 1px solid var(--line);
+    border-radius: 999px; padding: 4px 12px; cursor: pointer; white-space: nowrap;
+  }
+  #cats button:hover { color: var(--text); }
+  #cats button[aria-pressed="true"] { background: var(--text); color: #000; border-color: var(--text); }
+  #cats .n { opacity: .7; margin-left: 4px; font-size: 13px; }
+
+  /* ---- Sections and tiles ---- */
+  section h2 { font-size: 18px; margin: 22px 0 10px; color: var(--muted); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+  .tile {
+    display: flex; flex-direction: column; gap: 8px; min-width: 0;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 14px 12px;
+    transition: border-color .15s, transform .15s;
+  }
+  .tile:hover { border-color: #4a5260; transform: translateY(-1px); }
+  .tile .top { display: flex; gap: 10px; align-items: flex-start; }
+  .tile .icon { font-size: 26px; line-height: 1; flex: none; }
+  .tile h3 { margin: 0; font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+  .tile .badge {
+    display: inline-block; margin-left: 6px; font-size: 11px; font-weight: 700; vertical-align: 2px;
+    background: #1f6feb; color: #fff; border-radius: 999px; padding: 1px 7px;
+  }
+  .tile p { margin: 0; color: var(--muted); font-size: 14px; flex: 1;
+            display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .tile .acts { display: flex; gap: 10px; align-items: center; margin-top: 2px; }
+  .open {
+    background: var(--go); color: #fff; text-decoration: none; font-weight: 600;
+    border-radius: 6px; padding: 6px 16px; border: 1px solid rgba(255,255,255,.1);
+  }
+  .open:hover { background: var(--go2); }
+  .code { color: var(--muted); font-size: 13px; text-decoration: none; }
+  .code:hover { color: var(--accent); text-decoration: underline; }
+  .noapp { color: var(--muted); font-size: 13px; }
+
+  #msg { color: var(--muted); padding: 30px 0; text-align: center; }
+  #note { color: var(--muted); font-size: 13px; margin-top: 26px; text-align: center; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 30px; }
+
+  /* ---- Help overlay (same style as the app pages) ---- */
+  #help {
+    position: fixed; inset: 0; z-index: 10; background: rgba(0,0,0,.82);
+    display: flex; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 4vh 12px;
+  }
+  #help .panel {
+    background: #111; border: 1px solid #444; border-radius: 8px; color: #ddd;
+    max-width: 680px; width: 100%; padding: 16px 20px 18px; box-shadow: 0 10px 40px #000;
+  }
+  #help h2 { margin: 0; color: #fff; font-size: 20px; }
+  #help h3 { margin: 16px 0 6px; color: #9cf; font-size: 15px; font-weight: 600; }
+  #help p, #help li { font-size: 15px; color: #ccc; }
+  #help p { margin: 6px 0; }
+  #help table { border-collapse: collapse; width: 100%; font-size: 15px; }
+  #help td { padding: 3px 8px 3px 0; vertical-align: top; }
+  #help td:first-child { white-space: nowrap; color: #fff; width: 1%; padding-right: 18px; }
+  #help kbd {
+    font: 13px/1 ui-monospace, Consolas, monospace; background: #222; border: 1px solid #555;
+    border-bottom-width: 2px; border-radius: 3px; padding: 2px 5px; color: #fff;
+  }
+  #help .nb { background: #1f6feb; color: #fff; border-radius: 999px; padding: 1px 7px; font-size: 11px; }
+  .help-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  #closeHelp { background: #222; color: #fff; border: 1px solid #555; border-radius: 4px; padding: 6px 10px; cursor: pointer; }
+  #closeHelp:hover { background: #333; }
+
+  @media (max-width: 560px) {
+    header { padding-top: 20px; }
+    header h1 { font-size: 24px; }
+    #avatar { width: 56px; height: 56px; }
+    #sort { flex: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img id="avatar" src="https://github.com/mikeiem.png?size=144" alt="" width="72" height="72">
+    <div>
+      <h1>Mike Iem's Apps</h1>
+      <p>Clocks, timers, weather, prime numbers, encryption and more. Everything runs right in your
+         browser: nothing to install. Click <b>Open</b> to start an app.</p>
+    </div>
+  </header>
+
+  <div id="controls">
+    <div class="row">
+      <input id="search" type="search" placeholder="Search apps…  (press / to search)" aria-label="Search apps" autocomplete="off">
+      <button id="sort" type="button" title="Change the order">Sort: A–Z</button>
+      <button id="helpBtn" type="button" title="Help (?)" aria-label="Help">?</button>
+    </div>
+    <div id="cats" class="row" role="group" aria-label="Categories"></div>
+  </div>
+
+  <div id="msg">Loading apps…</div>
+  <main id="list"></main>
+  <p id="note" hidden></p>
+
+  <footer>
+    <a href="https://github.com/mikeiem">github.com/mikeiem</a>
+  </footer>
+</div>
+
+<div id="help" role="dialog" aria-modal="true" aria-labelledby="helpTitle" hidden>
+  <div class="panel">
+    <div class="help-top">
+      <h2 id="helpTitle">How to use this page</h2>
+      <button id="closeHelp" type="button">Close (Esc)</button>
+    </div>
+    <h3>Opening an app</h3>
+    <p>Click the green <b>Open</b> button on any app. It runs in your browser on a computer, phone or tablet,
+       with nothing to install. Most apps have their own <b>?</b> button that explains their controls.</p>
+    <p>Bookmark an app you like, or this page to see everything.</p>
+    <h3>Finding an app</h3>
+    <table>
+      <tr><td>Search box</td><td>Type part of a name or description, e.g. <i>clock</i> or <i>prime</i></td></tr>
+      <tr><td>Category buttons</td><td>Show just one kind of app</td></tr>
+      <tr><td>Sort</td><td>A–Z or newest first</td></tr>
+      <tr><td><b class="nb">NEW</b> badge</td><td>Added in the last 30 days</td></tr>
+      <tr><td>Code</td><td>The app's source on GitHub (for the curious)</td></tr>
+    </table>
+    <h3>Keyboard</h3>
+    <table>
+      <tr><td><kbd>/</kbd></td><td>Jump to the search box</td></tr>
+      <tr><td><kbd>Esc</kbd></td><td>Clear the search</td></tr>
+      <tr><td><kbd>F1</kbd> or <kbd>?</kbd></td><td>This help</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+// =====================================================================
+//  Settings
+// =====================================================================
+const USER = "mikeiem";
+const SITE = `https://${USER}.github.io/`;
+const CACHE_KEY = "mikeiemApps.v1";
+const CACHE_MS = 60 * 60 * 1000;        // reuse the list for an hour (GitHub allows 60 lookups/hour)
+const NEW_DAYS = 30;
+
+// Nicer display names (optional). Repositories not listed get an automatic name.
+const NAMES = {
+  "LEDCLOCK": "LED Clock",
+  "PQC": "Post-Quantum Encryption",
+  "TimeZones": "Time Zones",
+  "PrimeNumbers": "Prime Numbers",
+  "Stopwatch-Timer": "Stopwatch & Timer"
+};
+// Repositories that aren't apps (optional).
+const HIDE = [`${USER}.github.io`, USER];
+
+// Categories: [title, icon, GitHub topics, keywords guessed from name/description]
+const CATEGORIES = [
+  ["Clocks & Timers",   "🕒", ["clock", "timer", "stopwatch", "countdown", "time"],
+                              /\b(clocks?|timers?|stop ?watch|countdown|time ?zones?|alarm|unix time|count ?up)\b/i],
+  ["Weather",           "🌦️", ["weather"], /\b(weather|forecast|radar)\b/i],
+  ["Security & Network","🔐", ["security", "encryption", "network", "crypto"],
+                              /\b(encrypt\w*|crypt\w*|pqc|post-quantum|security|password|hash\w*|aes|kyber|network|ping|bandwidth|lock)\b/i],
+  ["Numbers & Math",    "🔢", ["math", "numbers", "prime", "random"],
+                              /\b(primes?|math\w*|random|numbers?|pi|fractal|mandelbrot|euler|sierpinski|sort)\b/i],
+  ["Science & Fun",     "🔬", ["science", "physics", "fun", "game"],
+                              /\b(physics|projectile|trajectory|baseball|fireworks|snow\w*|population|bmi|science)\b/i]
+];
+const OTHER = ["Other", "📁"];
+
+// Shown only if GitHub can't be reached and nothing is saved on this device yet.
+const FALLBACK = [
+  ["Weather", "Clean, fast weather page for any address or your location. Current conditions, sunrise and sunset, NWS alerts, animated radar and more."],
+  ["LEDCLOCK", "Big, bold LED clock for your browser that fills the whole screen. Classic 7-segment digits, date and milliseconds, lots of fonts and colors."],
+  ["PQC", "Post-quantum text encryption in your browser. Exchange public keys with friends and send messages only they can read."],
+  ["TimeZones", "A giant world clock in a single HTML file. Pick any time zone, pin extra world clocks, accurate daylight saving times."],
+  ["Lock-It-Down", "Sci-fi themed home network security dashboard that runs in your browser. Ping, outages, speed and bufferbloat tests."],
+  ["PrimeNumbers", "Fast prime number generator in your browser. Uses all your CPU cores to find hundreds of millions of primes per second."]
+].map(([name, description]) => ({ name, description, html_url: `https://github.com/${USER}/${name}`,
+  homepage: "", has_pages: true, topics: [], created_at: "2000-01-01T00:00:00Z", fork: false, archived: false }));
+
+// =====================================================================
+//  Load the repository list (GitHub API, cached on this device)
+// =====================================================================
+const $ = id => document.getElementById(id);
+const el = { list: $("list"), msg: $("msg"), note: $("note"), search: $("search"), sort: $("sort"),
+             cats: $("cats"), help: $("help"), helpBtn: $("helpBtn"), closeHelp: $("closeHelp") };
+
+function readCache() {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY) || "null"); } catch (e) { return null; }
+}
+async function fetchRepos() {
+  const all = [];
+  for (let page = 1; page <= 10; page++) {
+    const r = await fetch(`https://api.github.com/users/${USER}/repos?per_page=100&type=owner&page=${page}`,
+                          { headers: { Accept: "application/vnd.github+json" } });
+    if (!r.ok) throw new Error("GitHub said " + r.status);
+    const batch = await r.json();
+    all.push(...batch);
+    if (batch.length < 100) break;
+  }
+  // Keep only what the page needs.
+  return all.map(r => ({ name: r.name, description: r.description || "", html_url: r.html_url,
+    homepage: r.homepage || "", has_pages: !!r.has_pages, topics: r.topics || [],
+    created_at: r.created_at, fork: r.fork, archived: r.archived }));
+}
+async function loadRepos() {
+  const cache = readCache();
+  if (cache && Date.now() - cache.at < CACHE_MS) return { repos: cache.repos };
+  try {
+    const repos = await fetchRepos();
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), repos })); } catch (e) { /* ignore */ }
+    return { repos };
+  } catch (e) {
+    if (cache) return { repos: cache.repos, note: "Couldn't reach GitHub just now, so this is the list saved earlier." };
+    return { repos: FALLBACK, note: "Couldn't reach GitHub just now, so only some apps are shown. Try again in a little while." };
+  }
+}
+
+// =====================================================================
+//  Turn repositories into app tiles
+// =====================================================================
+function prettyName(name) {
+  if (NAMES[name]) return NAMES[name];
+  return name
+    .replace(/[-_]+/g, " ")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")          // PrimeNumbers → Prime Numbers
+    .replace(/([A-Za-z])(\d)/g, "$1 $2")
+    .replace(/\s+/g, " ").trim();
+}
+function appUrl(repo) {
+  if (/^https?:\/\//i.test(repo.homepage)) return repo.homepage;
+  if (repo.has_pages) return SITE + encodeURIComponent(repo.name) + "/";
+  return "";
+}
+function categoryOf(repo) {
+  const topics = repo.topics.map(t => t.toLowerCase());
+  for (const c of CATEGORIES) if (c[2].some(t => topics.includes(t))) return c;
+  const text = `${prettyName(repo.name)} ${repo.name} ${repo.description}`;
+  for (const c of CATEGORIES) if (c[3].test(text)) return c;
+  return OTHER;
+}
+function toApps(repos) {
+  const hide = HIDE.map(h => h.toLowerCase());
+  const newSince = Date.now() - NEW_DAYS * 86400000;
+  const kept = repos.filter(r => !r.fork && !r.archived && !hide.includes(r.name.toLowerCase()));
+  // A NEW badge only means something when most apps aren't new.
+  const showNew = kept.filter(r => (Date.parse(r.created_at) || 0) > newSince).length * 2 < kept.length;
+  return kept
+    .map(r => {
+      const cat = categoryOf(r);
+      const title = prettyName(r.name);
+      return { title, desc: r.description, url: appUrl(r), code: r.html_url, cat: cat[0], icon: cat[1],
+               created: Date.parse(r.created_at) || 0, isNew: showNew && (Date.parse(r.created_at) || 0) > newSince,
+               search: `${title} ${r.name} ${r.description} ${r.topics.join(" ")} ${cat[0]}`.toLowerCase() };
+    });
+}
+
+// =====================================================================
+//  Show them
+// =====================================================================
+let apps = [];
+const view = { cat: "All", sort: "az", q: "" };
+const catOrder = [...CATEGORIES.map(c => c[0]), OTHER[0]];
+
+function esc(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+
+function tileHtml(a) {
+  const open = a.url
+    ? `<a class="open" href="${esc(a.url)}">Open</a>`
+    : `<span class="noapp">Download / view on GitHub</span>`;
+  return `<article class="tile">
+    <div class="top"><span class="icon" aria-hidden="true">${a.icon}</span>
+      <h3>${esc(a.title)}${a.isNew ? '<span class="badge">NEW</span>' : ""}</h3></div>
+    <p>${esc(a.desc || "No description yet.")}</p>
+    <div class="acts">${open}<a class="code" href="${esc(a.code)}">Code</a></div>
+  </article>`;
+}
+
+function renderCats() {
+  const counts = {};
+  for (const a of apps) counts[a.cat] = (counts[a.cat] || 0) + 1;
+  const names = ["All", ...catOrder.filter(c => counts[c])];
+  el.cats.innerHTML = names.map(c =>
+    `<button type="button" data-cat="${esc(c)}" aria-pressed="${c === view.cat}">${esc(c)}<span class="n">${c === "All" ? apps.length : counts[c]}</span></button>`
+  ).join("");
+}
+
+function render() {
+  const words = view.q.toLowerCase().split(/\s+/).filter(Boolean);
+  let shown = apps.filter(a => (view.cat === "All" || a.cat === view.cat) && words.every(w => a.search.includes(w)));
+  shown.sort(view.sort === "new" ? (a, b) => b.created - a.created : (a, b) => a.title.localeCompare(b.title));
+
+  if (!shown.length) {
+    el.list.innerHTML = "";
+    el.msg.hidden = false;
+    el.msg.textContent = apps.length ? "No apps match that search." : "No apps yet.";
+    return;
+  }
+  el.msg.hidden = true;
+
+  // Newest-first or a search: one grid. Otherwise: grouped by category.
+  if (view.sort === "new" || words.length || view.cat !== "All") {
+    el.list.innerHTML = `<section><div class="grid">${shown.map(tileHtml).join("")}</div></section>`;
+  } else {
+    el.list.innerHTML = catOrder
+      .map(c => [c, shown.filter(a => a.cat === c)])
+      .filter(([, list]) => list.length)
+      .map(([c, list]) => `<section><h2>${list[0].icon} ${esc(c)}</h2><div class="grid">${list.map(tileHtml).join("")}</div></section>`)
+      .join("");
+  }
+}
+
+// =====================================================================
+//  Controls
+// =====================================================================
+el.search.addEventListener("input", () => { view.q = el.search.value; render(); });
+el.sort.addEventListener("click", () => {
+  view.sort = view.sort === "az" ? "new" : "az";
+  el.sort.textContent = view.sort === "az" ? "Sort: A–Z" : "Sort: Newest";
+  render();
+});
+el.cats.addEventListener("click", e => {
+  const b = e.target.closest("button[data-cat]");
+  if (!b) return;
+  view.cat = b.dataset.cat;
+  for (const x of el.cats.children) x.setAttribute("aria-pressed", String(x === b));
+  render();
+});
+
+const helpOpen = () => !el.help.hidden;
+function openHelp() { el.help.hidden = false; el.closeHelp.focus(); }
+function closeHelp() { el.help.hidden = true; el.helpBtn.blur(); }
+el.helpBtn.addEventListener("click", openHelp);
+el.closeHelp.addEventListener("click", closeHelp);
+el.help.addEventListener("click", e => { if (e.target === el.help) closeHelp(); });
+
+document.addEventListener("keydown", e => {
+  if (helpOpen()) {
+    if (e.key === "Escape" || e.key === "F1" || e.key === "?") { e.preventDefault(); closeHelp(); }
+    return;
+  }
+  if (e.target === el.search) {
+    if (e.key === "Escape") { el.search.value = ""; view.q = ""; render(); el.search.blur(); }
+    return;
+  }
+  if (e.key === "F1" || e.key === "?") { e.preventDefault(); openHelp(); }
+  else if (e.key === "/") { e.preventDefault(); el.search.focus(); }
+});
+
+el.avatar = $("avatar");
+el.avatar.addEventListener("error", () => { el.avatar.hidden = true; });
+
+// =====================================================================
+//  Start
+// =====================================================================
+loadRepos().then(({ repos, note }) => {
+  apps = toApps(repos);
+  if (note) { el.note.textContent = note; el.note.hidden = false; }
+  renderCats();
+  render();
+});
+</script>
+</body>
+</html>
