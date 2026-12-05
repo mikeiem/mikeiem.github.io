@@ -201,7 +201,8 @@
 const USER = "mikeiem";
 const SITE = `https://${USER}.github.io/`;
 const CACHE_KEY = "mikeiemApps.v1";
-const CACHE_MS = 60 * 60 * 1000;        // reuse the list for an hour (GitHub allows 60 lookups/hour)
+const CACHE_MS = 3 * 60 * 1000;         // show the saved list at once, then check GitHub if it is over 3 minutes old
+                                        // (GitHub allows 60 lookups an hour per network, so this stays well under)
 const NEW_DAYS = 30;
 
 // Nicer display names (optional). Repositories not listed get an automatic name.
@@ -210,7 +211,8 @@ const NAMES = {
   "PQC": "Post-Quantum Encryption",
   "TimeZones": "Time Zones",
   "PrimeNumbers": "Prime Numbers",
-  "Stopwatch-Timer": "Stopwatch & Timer"
+  "Stopwatch-Timer": "Stopwatch & Timer",
+  "New-Years-Countdown": "New Year's Countdown"
 };
 // Repositories that aren't apps (optional).
 const HIDE = [`${USER}.github.io`, USER];
@@ -415,12 +417,22 @@ el.avatar.addEventListener("error", () => { el.avatar.hidden = true; });
 // =====================================================================
 //  Start
 // =====================================================================
-loadRepos().then(({ repos, note }) => {
+function show(repos, note) {
   apps = toApps(repos);
-  if (note) { el.note.textContent = note; el.note.hidden = false; }
+  el.note.hidden = !note; if (note) el.note.textContent = note;
   renderCats();
   render();
-});
+}
+const saved = readCache();
+if (saved && saved.repos && Date.now() - saved.at >= CACHE_MS) {
+  show(saved.repos);                                  // open instantly with the saved list...
+  fetchRepos().then(repos => {                        // ...then pick up any new apps from GitHub
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), repos })); } catch (e) { /* ignore */ }
+    if (JSON.stringify(repos) !== JSON.stringify(saved.repos)) show(repos);
+  }).catch(() => { /* keep the saved list */ });
+} else {
+  loadRepos().then(({ repos, note }) => show(repos, note));
+}
 </script>
 </body>
 </html>
