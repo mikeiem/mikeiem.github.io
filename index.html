@@ -17,7 +17,7 @@
     • NAMES      — nicer display names for repositories (e.g. "LEDCLOCK" → "LED Clock").
     • HIDE       — repositories that shouldn't appear here.
     • Categories — add a GitHub "topic" to a repository (on its page, the ⚙ next to About):
-                   clock, weather, security, network, math, science.
+                   clock, weather, security, network, computers, math, science.
                    Without a topic, the category is guessed from the name and description.
 -->
 <style>
@@ -214,7 +214,8 @@ const NAMES = {
   "Stopwatch-Timer": "Stopwatch & Timer",
   "New-Years-Countdown": "New Year's Countdown",
   "CalculatePi-MonteCarlo": "Calculate π via Monte Carlo",
-  "Pi-Digit-Explorer": "π Digit Explorer"
+  "Pi-Digit-Explorer": "π Digit Explorer",
+  "Binary-Converter": "Binary Converter"
 };
 // Repositories that aren't apps (optional).
 const HIDE = [`${USER}.github.io`, USER];
@@ -224,8 +225,8 @@ const CATEGORIES = [
   ["Clocks & Timers",   "🕒", ["clock", "timer", "stopwatch", "countdown", "time"],
                               /\b(clocks?|timers?|stop ?watch|countdown|time ?zones?|alarm|unix time|count ?up)\b/i],
   ["Weather",           "🌦️", ["weather"], /\b(weather|forecast|radar)\b/i],
-  ["Security & Network","🔐", ["security", "encryption", "network", "crypto"],
-                              /\b(encrypt\w*|crypt\w*|pqc|post-quantum|security|password|hash\w*|aes|kyber|network|ping|bandwidth|lock)\b/i],
+  ["Security, Network & Computers","🔐", ["security", "encryption", "network", "crypto", "computers", "binary", "programming"],
+                              /\b(encrypt\w*|crypt\w*|pqc|post-quantum|security|password|hash\w*|aes|kyber|network|ping|bandwidth|lock|binary|hex|computers?|programm\w*)\b/i],
   ["Numbers & Math",    "🔢", ["math", "numbers", "prime", "random"],
                               /\b(primes?|math\w*|random|numbers?|pi|fractal|mandelbrot|euler|sierpinski|sort)\b/i],
   ["Science & Fun",     "🔬", ["science", "physics", "fun", "game"],
