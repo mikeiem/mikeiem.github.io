@@ -17,7 +17,7 @@
     • NAMES      — nicer display names for repositories (e.g. "LEDCLOCK" → "LED Clock").
     • HIDE       — repositories that shouldn't appear here.
     • Categories — add a GitHub "topic" to a repository (on its page, the ⚙ next to About):
-                   clock, weather, security, network, computers, math, science.
+                   clock, weather, security, network, math, science.
                    Without a topic, the category is guessed from the name and description.
 -->
 <style>
@@ -175,6 +175,8 @@
     <p>Click the green <b>Open</b> button on any app. It runs in your browser on a computer, phone or tablet,
        with nothing to install. Most apps have their own <b>?</b> button that explains their controls.</p>
     <p>Bookmark an app you like, or this page to see everything.</p>
+    <p>Added this page to your Home Screen or Dock? Apps then open in their own Safari view:
+       tap <b>Done</b> (or close it) to come back here.</p>
     <h3>Finding an app</h3>
     <table>
       <tr><td>Search box</td><td>Type part of a name or description, e.g. <i>clock</i> or <i>prime</i></td></tr>
@@ -201,8 +203,7 @@
 const USER = "mikeiem";
 const SITE = `https://${USER}.github.io/`;
 const CACHE_KEY = "mikeiemApps.v1";
-const CACHE_MS = 3 * 60 * 1000;         // show the saved list at once, then check GitHub if it is over 3 minutes old
-                                        // (GitHub allows 60 lookups an hour per network, so this stays well under)
+const CACHE_MS = 60 * 60 * 1000;        // reuse the list for an hour (GitHub allows 60 lookups/hour)
 const NEW_DAYS = 30;
 
 // Nicer display names (optional). Repositories not listed get an automatic name.
@@ -211,13 +212,7 @@ const NAMES = {
   "PQC": "Post-Quantum Encryption",
   "TimeZones": "Time Zones",
   "PrimeNumbers": "Prime Numbers",
-  "Stopwatch-Timer": "Stopwatch & Timer",
-  "New-Years-Countdown": "New Year's Countdown",
-  "CalculatePi-MonteCarlo": "Calculate π via Monte Carlo",
-  "Pi-Digit-Explorer": "π Digit Explorer",
-  "Binary-Converter": "Binary Converter",
-  "Movie-Night": "Movie Night",
-  "News": "Daily Brief News"
+  "Stopwatch-Timer": "Stopwatch & Timer"
 };
 // Repositories that aren't apps (optional).
 const HIDE = [`${USER}.github.io`, USER];
@@ -227,12 +222,12 @@ const CATEGORIES = [
   ["Clocks & Timers",   "🕒", ["clock", "timer", "stopwatch", "countdown", "time"],
                               /\b(clocks?|timers?|stop ?watch|countdown|time ?zones?|alarm|unix time|count ?up)\b/i],
   ["Weather",           "🌦️", ["weather"], /\b(weather|forecast|radar)\b/i],
-  ["Security, Network & Computers","🔐", ["security", "encryption", "network", "crypto", "computers", "binary", "programming"],
-                              /\b(encrypt\w*|crypt\w*|pqc|post-quantum|security|password|hash\w*|aes|kyber|network|ping|bandwidth|lock|binary|hex|computers?|programm\w*)\b/i],
+  ["Security & Network","🔐", ["security", "encryption", "network", "crypto"],
+                              /\b(encrypt\w*|crypt\w*|pqc|post-quantum|security|password|hash\w*|aes|kyber|network|ping|bandwidth|lock)\b/i],
   ["Numbers & Math",    "🔢", ["math", "numbers", "prime", "random"],
                               /\b(primes?|math\w*|random|numbers?|pi|fractal|mandelbrot|euler|sierpinski|sort)\b/i],
-  ["Science & Fun",     "🔬", ["science", "physics", "fun", "game", "movies", "news"],
-                              /\b(physics|projectile|trajectory|baseball|fireworks|snow\w*|population|bmi|science|movies?)\b/i]
+  ["Science & Fun",     "🔬", ["science", "physics", "fun", "game"],
+                              /\b(physics|projectile|trajectory|baseball|fireworks|snow\w*|population|bmi|science)\b/i]
 ];
 const OTHER = ["Other", "📁"];
 
@@ -333,15 +328,22 @@ const catOrder = [...CATEGORIES.map(c => c[0]), OTHER[0]];
 
 function esc(s) { return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
 
+// Pinned to the Home Screen / Dock, Safari runs this page as its own "web app" window with no
+// back button, and reopening the icon resumes the last page shown. So when pinned, open apps in
+// a separate Safari view: this launcher stays on the main page underneath.
+const PINNED = window.navigator.standalone === true ||
+               window.matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)").matches;
+const TARGET = PINNED ? ' target="_blank" rel="noopener"' : "";
+
 function tileHtml(a) {
   const open = a.url
-    ? `<a class="open" href="${esc(a.url)}">Open</a>`
+    ? `<a class="open" href="${esc(a.url)}"${TARGET}>Open</a>`
     : `<span class="noapp">Download / view on GitHub</span>`;
   return `<article class="tile">
     <div class="top"><span class="icon" aria-hidden="true">${a.icon}</span>
       <h3>${esc(a.title)}${a.isNew ? '<span class="badge">NEW</span>' : ""}</h3></div>
     <p>${esc(a.desc || "No description yet.")}</p>
-    <div class="acts">${open}<a class="code" href="${esc(a.code)}">Code</a></div>
+    <div class="acts">${open}<a class="code" href="${esc(a.code)}"${TARGET}>Code</a></div>
   </article>`;
 }
 
@@ -422,22 +424,12 @@ el.avatar.addEventListener("error", () => { el.avatar.hidden = true; });
 // =====================================================================
 //  Start
 // =====================================================================
-function show(repos, note) {
+loadRepos().then(({ repos, note }) => {
   apps = toApps(repos);
-  el.note.hidden = !note; if (note) el.note.textContent = note;
+  if (note) { el.note.textContent = note; el.note.hidden = false; }
   renderCats();
   render();
-}
-const saved = readCache();
-if (saved && saved.repos && Date.now() - saved.at >= CACHE_MS) {
-  show(saved.repos);                                  // open instantly with the saved list...
-  fetchRepos().then(repos => {                        // ...then pick up any new apps from GitHub
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), repos })); } catch (e) { /* ignore */ }
-    if (JSON.stringify(repos) !== JSON.stringify(saved.repos)) show(repos);
-  }).catch(() => { /* keep the saved list */ });
-} else {
-  loadRepos().then(({ repos, note }) => show(repos, note));
-}
+});
 </script>
 </body>
 </html>
